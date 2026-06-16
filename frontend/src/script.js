@@ -13,6 +13,7 @@ const featureModules = {
 const cache = {};
 const loadedFeatures = new Set();
 const app = document.getElementById('app');
+let currentController = null;
 
 function getCurrentRoute() {
   const hash = window.location.hash.replace('#', '') || '/inicio';
@@ -32,16 +33,21 @@ async function loadView(route) {
     return;
   }
 
+  if (currentController) currentController.abort();
+  currentController = new AbortController();
+  const signal = currentController.signal;
+
   app.innerHTML = '<section class="view-message"><h1>Cargando...</h1><p>Obteniendo contenido.</p></section>';
 
   try {
-    const res = await fetch(file);
+    const res = await fetch(file, { signal });
     if (!res.ok) throw new Error();
     const html = await res.text();
     cache[route] = html;
     app.innerHTML = html;
     await initFeature(route);
-  } catch {
+  } catch (err) {
+    if (err.name === 'AbortError') return;
     app.innerHTML = '<section class="view-message"><h1>Error de conexión</h1><p>No se pudo cargar la sección. <a href="#/inicio">Volver al inicio</a></p></section>';
   }
 }

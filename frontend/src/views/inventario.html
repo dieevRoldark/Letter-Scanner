@@ -3,26 +3,14 @@
     <p>Visualiza el inventario por galpón.</p>
 </header>
 
-<section class="total__diario inventory__summary">
-    <h3>Total por tamaño</h3>
-    <ul id="inventory-results" class="inventory__result">
-        <li>B: 0</li>
-        <li>A: 0</li>
-        <li>AA: 0</li>
-        <li>AAA: 0</li>
-    </ul>
-    <p id="inventory-feedback" class="inventory__feedback"></p>
+<section class="inventory__filters">
+    <label>Fecha:
+        <input type="date" id="inventory-date" value="">
+    </label>
+    <button type="button" id="inventory-refresh">Actualizar</button>
+    <span id="inventory-feedback" class="inventory__feedback"></span>
 </section>
 
-<form class="inventory__form">
-    <label>Cambia el galpon</label>
-    <select name="galpon" id="galpon-select">
-        <option value="primeras">Primeras</option>
-        <option value="segundas">Segundas</option>
-        <option value="terceras">Terceras</option>
-    </select>
-</form>
-
-<div id="inventory-table-container">
-    
-</div>
+<section id="inventory-grid" class="inventory__grid">
+    <p class="inventory__loading">Cargando…</p>
+</section>

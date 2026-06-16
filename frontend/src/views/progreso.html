@@ -1,19 +1,15 @@
 <header class="main__header">
     <h1>Progreso</h1>
-    <p>Seguimiento de las metas operativas del proyecto avícola.</p>
+    <p>Seguimiento acumulado de la producción avícola.</p>
 </header>
 
 <section class="galpones__container">
     <article class="galpon">
-        <h2>Estado general</h2>
-        <p>Esta sección queda preparada para integrar métricas históricas de producción y alertas operativas.</p>
-    </article>
-    <article class="galpon">
-        <h2>Próximos pasos</h2>
-        <ul class="progress__list">
-            <li>Persistir los datos diarios en almacenamiento local o backend.</li>
-            <li>Crear gráficos de tendencia por galpón.</li>
-            <li>Agregar alertas para hitos de vacunación y control sanitario.</li>
-        </ul>
+        <h2>Acumulado histórico</h2>
+        <button type="button" id="progreso-refresh">Actualizar</button>
+        <span id="progreso-message" class="progreso__message"></span>
+        <div id="progreso-stats" class="progreso__stats">
+            <p>Cargando…</p>
+        </div>
     </article>
 </section>

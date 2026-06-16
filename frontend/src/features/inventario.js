@@ -1,94 +1,121 @@
-const mockData = {
-  primeras: [
-    { tamaño: 'B', cantidad: 100, fecha: '2023-10-01', hora: '08:00' },
-    { tamaño: 'A', cantidad: 150, fecha: '2023-10-01', hora: '08:00' },
-    { tamaño: 'AA', cantidad: 200, fecha: '2023-10-01', hora: '08:00' },
-    { tamaño: 'AAA', cantidad: 250, fecha: '2023-10-01', hora: '08:00' }
-  ],
-  segundas: [
-    { tamaño: 'B', cantidad: 80, fecha: '2023-10-02', hora: '09:00' },
-    { tamaño: 'A', cantidad: 120, fecha: '2023-10-02', hora: '09:00' },
-    { tamaño: 'AA', cantidad: 180, fecha: '2023-10-02', hora: '09:00' },
-    { tamaño: 'AAA', cantidad: 220, fecha: '2023-10-02', hora: '09:00' }
-  ],
-  terceras: [
-    { tamaño: 'B', cantidad: 60, fecha: '2023-10-03', hora: '10:00' },
-    { tamaño: 'A', cantidad: 100, fecha: '2023-10-03', hora: '10:00' },
-    { tamaño: 'AA', cantidad: 160, fecha: '2023-10-03', hora: '10:00' },
-    { tamaño: 'AAA', cantidad: 200, fecha: '2023-10-03', hora: '10:00' }
-  ]
-};
+import { listRegistros, listGalpones, listTamanos } from './api.js';
 
-function renderTable(data) {
-  const container = document.getElementById('inventory-table-container');
-  const total = data.reduce((sum, row) => sum + row.cantidad, 0);
+const GALPONES = ['primeras', 'segundas', 'terceras'];
+const TAMANO_ORDER = ['B', 'A', 'AA', 'AAA'];
+const GALPON_LABEL = { primeras: 'Primeras', segundas: 'Segundas', terceras: 'Terceras' };
 
-  const rowsHtml = data.map(row => `
-    <tr>
-      <td>${row.tamaño}</td>
-      <td>${row.cantidad}</td>
-      <td>${row.fecha}</td>
-      <td>${row.hora}</td>
-    </tr>
-  `).join('');
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
-  container.innerHTML = `
-    <p>Información de las ${container.dataset.galpon || 'Primeras'}</p>
-    <table class="inventory__table">
-      <caption>Distribución de inventario</caption>
-      <thead>
-        <tr>
-          <th>Tamaño</th>
-          <th>Cantidad</th>
-          <th>Fecha</th>
-          <th>Hora</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rowsHtml}
-      </tbody>
+function setFeedback(message, type = 'info') {
+  const el = document.getElementById('inventory-feedback');
+  if (!el) return;
+  el.textContent = message;
+  el.dataset.type = type;
+}
+
+function buildCard(galpon, registro) {
+  const detallesMap = new Map();
+  if (registro) {
+    registro.detalles.forEach((d) => detallesMap.set(d.tamano, d.cantidad));
+  }
+  const rows = TAMANO_ORDER.map((tamano) => {
+    const cant = detallesMap.get(tamano) ?? 0;
+    return `<tr><td>${tamano}</td><td>${cant}</td></tr>`;
+  }).join('');
+
+  let footer = '';
+  if (registro) {
+    const t = registro.totales;
+    footer = `
       <tfoot>
-        <tr>
-          <th scope="row" colspan="2">Total</th>
-          <td>${total}</td>
-          <td></td>
-        </tr>
-      </tfoot>
-    </table>
-  `;
+        <tr><th>Producido</th><td>${t.producido}</td></tr>
+        <tr><th>Rotos</th><td>${t.rotos}</td></tr>
+        <tr class="inventory__neto"><th>Neto</th><td>${t.neto}</td></tr>
+      </tfoot>`;
+  }
+
+  const empty = registro
+    ? ''
+    : '<p class="inventory__empty">Sin registro para este galpón en la fecha seleccionada.</p>';
+
+  const meta = registro
+    ? `<p class="inventory__meta">Fecha: <strong>${registro.fecha}</strong> · Hora: <strong>${registro.hora}</strong> · ID: <strong>${registro.id}</strong></p>`
+    : '';
+
+  return `
+    <article class="inventory__card" data-galpon="${galpon}">
+      <h2>${GALPON_LABEL[galpon]}</h2>
+      ${meta}
+      <table class="inventory__table">
+        <thead>
+          <tr><th>Tamaño</th><th>Cantidad</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+        ${footer}
+      </table>
+      ${empty}
+    </article>`;
 }
 
-function updateSummary(data) {
-  const totals = { B: 0, A: 0, AA: 0, AAA: 0 };
-  data.forEach(row => {
-    if (totals.hasOwnProperty(row.tamaño)) {
-      totals[row.tamaño] += row.cantidad;
+function renderGrid(registros) {
+  const grid = document.getElementById('inventory-grid');
+  if (!grid) return;
+  const map = new Map();
+  registros.forEach((r) => map.set(r.galpon, r));
+  grid.innerHTML = GALPONES.map((g) => buildCard(g, map.get(g) || null)).join('');
+}
+
+async function loadCatalogs() {
+  try {
+    const [galpones, tamanos] = await Promise.all([listGalpones(), listTamanos()]);
+    if (Array.isArray(galpones?.items)) {
+      galpones.items.forEach((g) => {
+        if (!GALPONES.includes(g.codigo)) GALPONES.push(g.codigo);
+        if (g.nombre) GALPON_LABEL[g.codigo] = g.nombre;
+      });
     }
-  });
-
-  document.getElementById('inventory-results').innerHTML = `
-    <li>B: ${totals.B}</li>
-    <li>A: ${totals.A}</li>
-    <li>AA: ${totals.AA}</li>
-    <li>AAA: ${totals.AAA}</li>
-  `;
+    if (Array.isArray(tamanos?.items)) {
+      const order = tamanos.items.map((t) => t.codigo);
+      if (order.length > 0) {
+        TAMANO_ORDER.length = 0;
+        TAMANO_ORDER.push(...order);
+      }
+    }
+  } catch {
+    // Catálogos fallaron (backend caído), usamos defaults
+  }
 }
 
-function loadGalpon(galponKey) {
-  const data = mockData[galponKey] || [];
-  const container = document.getElementById('inventory-table-container');
-  container.dataset.galpon = galponKey;
-  renderTable(data);
-  updateSummary(data);
+async function loadRegistros() {
+  const dateEl = document.getElementById('inventory-date');
+  const fecha = dateEl?.value || todayISO();
+  setFeedback('Cargando…', 'info');
+  try {
+    const result = await listRegistros({ from: fecha, to: fecha, pageSize: 100 });
+    renderGrid(result.items);
+    setFeedback(`${result.items.length} registro(s) para ${fecha}`, 'success');
+  } catch (err) {
+    setFeedback(err.message || 'No se pudo cargar el inventario', 'error');
+    const grid = document.getElementById('inventory-grid');
+    if (grid) grid.innerHTML = GALPONES.map((g) => buildCard(g, null)).join('');
+  }
 }
 
-export function init() {
-  const select = document.getElementById('galpon-select');
-  if (!select) return;
+function attachListeners() {
+  const dateEl = document.getElementById('inventory-date');
+  const refreshBtn = document.getElementById('inventory-refresh');
+  if (dateEl) {
+    if (!dateEl.value) dateEl.value = todayISO();
+    dateEl.addEventListener('change', loadRegistros);
+  }
+  if (refreshBtn) refreshBtn.addEventListener('click', loadRegistros);
+}
 
-  select.addEventListener('change', (e) => {
-    loadGalpon(e.target.value);
-  });
-
-  loadGalpon(select.value);
+export async function init() {
+  attachListeners();
+  await loadCatalogs();
+  await loadRegistros();
 }

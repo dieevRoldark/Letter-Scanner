@@ -29,9 +29,68 @@ Realizar un ecosistema donde los productores de huevos puedan satisfacer la dema
 
 - Automatizar las notificaciones del plan de vacunación para que se generen avisos el dia que se debe vacunar.
 
-## Ejecución local (SPA con fetch)
-La navegación SPA carga secciones con `fetch`, por lo tanto no funcionará si abres `index.html` con `file://`.
+## Ejecución local
 
-1. Levanta un servidor HTTP local dentro de `frontend`.
-2. Abre `src/index.html` desde ese servidor (por ejemplo: `http://localhost:8000/src/index.html`).
+Necesitas dos procesos: el **backend** (Node + MySQL vía XAMPP) y el **frontend** (servido por HTTP estático).
+
+### 1. Preparar MySQL (una sola vez)
+
+Inicia MySQL desde el panel de XAMPP. Entra a `http://localhost/phpmyadmin` como `root` y ejecuta:
+
+```sql
+CREATE DATABASE IF NOT EXISTS agge_counter
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'agge_app'@'localhost' IDENTIFIED BY 'CAmbi@r-2026';
+GRANT SELECT, INSERT, UPDATE, DELETE ON agge_counter.* TO 'agge_app'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+### 2. Backend
+
+```powershell
+cd Backend
+Copy-Item .env.example .env
+# Edita .env y pon tu DB_PASSWORD (mismo que usaste arriba)
+pnpm install
+pnpm run migrate    # crea las 4 tablas
+pnpm run seed       # inserta 3 galpones + 4 tamaños
+pnpm run dev        # arranca en http://127.0.0.1:3000
+```
+
+### 3. Frontend
+
+En otra terminal:
+
+```powershell
+cd ..  # raíz del repo
+python -m http.server 8000
+```
+
+Abre `http://localhost:8000/` en el navegador.
+
+### 4. Pruebas del backend (sin XAMPP)
+
+```powershell
+cd Backend
+pnpm test
+```
+
+53 tests, ~3 segundos.
+
+### Endpoints principales
+
+- `GET  /api/v1/health` — healthcheck
+- `GET  /api/v1/galpones` — catálogo de galpones
+- `GET  /api/v1/tamanos` — catálogo de tamaños
+- `POST /api/v1/registros` — crea/actualiza registro (idempotente por galpón + fecha)
+- `GET  /api/v1/registros?galpon=&from=&to=` — listado paginado
+- `GET  /api/v1/registros/:id` — detalle
+
+### Solución de problemas
+
+- **"Access denied for user 'agge_app'"** → no creaste el usuario, o el password en `.env` no coincide.
+- **"Unknown database 'agge_counter'"** → no creaste la BD, o el nombre en `.env` no coincide.
+- **"ECONNREFUSED 127.0.0.1:3306"** → XAMPP MySQL no está iniciado.
+- **Frontend muestra "No se pudo conectar con el servidor"** → el backend no está corriendo en :3000.
 

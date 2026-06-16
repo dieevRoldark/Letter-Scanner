@@ -1,0 +1,21 @@
+import process from 'node:process';
+
+process.env.NODE_ENV = 'test';
+process.env.PORT = '3000';
+process.env.HOST = '127.0.0.1';
+process.env.DB_HOST = '127.0.0.1';
+process.env.DB_PORT = '3306';
+process.env.DB_USER = 'agge_app';
+process.env.DB_PASSWORD = '';
+process.env.DB_NAME = 'agge_counter';
+process.env.DB_CONNECTION_LIMIT = '2';
+process.env.DB_QUEUE_LIMIT = '10';
+process.env.CORS_ORIGINS = 'http://localhost:8000';
+process.env.MAX_BODY_BYTES = '1024';
+process.env.RATE_LIMIT_WINDOW_MS = '900000';
+process.env.RATE_LIMIT_MAX = '100';
+process.env.RATE_LIMIT_WRITE_MAX = '10';
+process.env.RATE_LIMIT_WRITE_WINDOW_MS = '60000';
+process.env.TRUST_PROXY = '1';
+process.env.MAX_DAYS_PAST = '7';
+process.env.LOG_LEVEL = 'error';
