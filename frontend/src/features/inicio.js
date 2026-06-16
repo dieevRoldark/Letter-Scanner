@@ -161,7 +161,6 @@ async function handleFormSubmit(e) {
     setFeedback(galpon, formatErrorMessage(err), 'error');
   }
 }
-}
 
 function attachFormListeners() {
   document.querySelectorAll('.form__egg').forEach((form) => {
