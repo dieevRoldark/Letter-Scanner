@@ -1,11 +1,11 @@
 import { getPool } from '../config/db.js';
 
 const HEADER_FIELDS =
-  'id, galpon_id, fecha, hora, cantidad_rotos, created_at, updated_at';
+  'r.id, r.galpon_id, r.fecha, r.hora, r.cantidad_rotos, r.created_at, r.updated_at';
 
 export async function findById(id) {
   const [rows] = await getPool().query(
-    `SELECT r.${HEADER_FIELDS}, g.codigo AS galpon
+    `SELECT ${HEADER_FIELDS}, g.codigo AS galpon
        FROM registros r
        JOIN galpones g ON g.id = r.galpon_id
       WHERE r.id = ? LIMIT 1`,
